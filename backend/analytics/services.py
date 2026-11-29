@@ -6,6 +6,9 @@ Put the rules of US-12, US-13 here as plain functions so they can be unit tested
 without HTTP. Views call these functions; these functions use the models.
 """
 
+from collections import defaultdict
+from dataclasses import dataclass
+
 from django.db.models import (
     Avg,
     Case,
@@ -20,8 +23,12 @@ from django.db.models.expressions import ExpressionWrapper
 from django.utils import timezone
 
 from assignments.models import Assignment
-from classrooms.services import list_classes
+from classrooms.services import get_taught_class, list_classes
 from grading.models import Submission
+
+
+def _completion_percent(submitted, expected):
+    return round(submitted * 100 / expected) if expected else 0
 
 
 def student_progress(student):
@@ -95,9 +102,7 @@ def student_progress(student):
                 "subject": classroom.subject,
                 "assignment_count": assignment_count,
                 "submitted_count": submitted_count,
-                "completion_percent": (
-                    round(submitted_count * 100 / assignment_count) if assignment_count else 0
-                ),
+                "completion_percent": _completion_percent(submitted_count, assignment_count),
                 "average_percent": (
                     round(average_percent) if average_percent is not None else None
                 ),
@@ -105,3 +110,77 @@ def student_progress(student):
             }
         )
     return progress
+
+
+@dataclass
+class _SubmissionTotals:
+    """Accumulate submission counts and normalized scores for one report row."""
+
+    count: int = 0
+    percent_sum: float = 0.0
+
+    def add(self, percent):
+        """Include a single submission."""
+        self.count += 1
+        self.percent_sum += percent
+
+    def summarize(self, expected):
+        """Calculate the report metrics using the number of expected submissions."""
+        return {
+            "submitted_count": self.count,
+            "missing_count": expected - self.count,
+            "completion_percent": _completion_percent(self.count, expected),
+            "average_percent": round(self.percent_sum / self.count) if self.count else None,
+        }
+
+
+_SCORE_BANDS = ((0, 19), (20, 39), (40, 59), (60, 79), (80, 100))
+
+
+def teacher_class_report(teacher, class_id):
+    """Summarize the class and its current roster, using normalized submission scores."""
+    classroom = get_taught_class(teacher, class_id)
+    students = list(classroom.students.order_by("email").values("id", "email"))
+    assignments = list(classroom.assignments.values("id", "title"))
+    totals = _SubmissionTotals()
+    by_assignment = defaultdict(_SubmissionTotals)
+    by_student = defaultdict(_SubmissionTotals)
+    band_counts = [0] * len(_SCORE_BANDS)
+
+    for assignment_id, student_id, score, max_score in (
+        Submission.objects.filter(
+            assignment_id__in=[assignment["id"] for assignment in assignments],
+            student_id__in=[student["id"] for student in students],
+        )
+        .values_list("assignment_id", "student_id", "score", "max_score")
+        .iterator()
+    ):
+        percent = score * 100 / max_score if max_score else 0
+        totals.add(percent)
+        by_assignment[assignment_id].add(percent)
+        by_student[student_id].add(percent)
+        # Bucket by whole percentage, like the score shown in US12. Keep 100% in the last band.
+        band_counts[min(round(percent) // 20, len(band_counts) - 1)] += 1
+
+    expected = len(students) * len(assignments)
+    return {
+        "class_id": classroom.pk,
+        "class_name": classroom.name,
+        "subject": classroom.subject,
+        "student_count": len(students),
+        "assignment_count": len(assignments),
+        "expected_count": expected,
+        **totals.summarize(expected),
+        "score_distribution": [
+            {"min_percent": lower, "max_percent": upper, "count": count}
+            for (lower, upper), count in zip(_SCORE_BANDS, band_counts)
+        ],
+        "assignments": [
+            {**assignment, **by_assignment[assignment["id"]].summarize(len(students))}
+            for assignment in assignments
+        ],
+        "students": [
+            {**student, **by_student[student["id"]].summarize(len(assignments))}
+            for student in students
+        ],
+    }

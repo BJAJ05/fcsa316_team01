@@ -6,9 +6,7 @@ import AssignmentSection from '../components/AssignmentSection.jsx'
 import ClassCode from '../components/ClassCode.jsx'
 import ClassRoster from '../components/ClassRoster.jsx'
 
-// One class as its teacher sees it (US-04): the code to share, the students and the
-// assignments. Each section is its own component, so a story adds it here with one line
-// (US-05: AssignmentSection; US-13 will add the "Дүн ба тайлан" link).
+// The teacher's class page brings together the join code, roster, assignments, and report.
 export default function TeacherClassPage() {
   const { classId } = useParams()
   const { authFetch } = useAuth()
@@ -56,6 +54,11 @@ export default function TeacherClassPage() {
       <h1>{classroom.name}</h1>
       <p>
         {classroom.subject} · Нэгдэх код: <ClassCode code={classroom.code} />
+      </p>
+      <p>
+        <Link className="button secondary" to={`/teacher/classes/${classId}/report`}>
+          Дүн ба тайлан
+        </Link>
       </p>
 
       <ClassRoster classId={classId} />

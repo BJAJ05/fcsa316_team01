@@ -96,10 +96,10 @@ def join_class(student, code):
 # --- US-04: the class roster --------------------------------------------------------------
 
 
-def _get_taught_class(teacher, class_id):
+def get_taught_class(teacher, class_id):
     """
     The teacher's own class. A student is refused here too (not only by the view's IsTeacher):
-    for a student, get_class() would return a joined class, and a roster is the teacher's data.
+    for a student, get_class() would return a joined class, and rosters and reports are private.
     """
     if not teacher.is_teacher:
         raise ClassNotFound(class_id)
@@ -108,7 +108,7 @@ def _get_taught_class(teacher, class_id):
 
 def list_students(teacher, class_id):
     """The enrollments (student and join date) of the teacher's own class, by email."""
-    classroom = _get_taught_class(teacher, class_id)
+    classroom = get_taught_class(teacher, class_id)
     return (
         Enrollment.objects.filter(classroom=classroom)
         .select_related("student")
@@ -122,7 +122,7 @@ def remove_student(teacher, class_id, student_id):
     are not in it. The student loses access to the class but may join again with its code;
     their past submissions stay in the database (progress and reports skip them).
     """
-    classroom = _get_taught_class(teacher, class_id)
+    classroom = get_taught_class(teacher, class_id)
     deleted, _ = Enrollment.objects.filter(classroom=classroom, student_id=student_id).delete()
     if not deleted:
         raise StudentNotEnrolled(student_id)

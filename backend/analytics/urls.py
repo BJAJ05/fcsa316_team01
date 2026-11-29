@@ -6,4 +6,9 @@ from . import views
 
 urlpatterns = [
     path("progress/", views.StudentProgressView.as_view(), name="student-progress"),
+    path(
+        "classes/<int:class_id>/report/",
+        views.TeacherClassReportView.as_view(),
+        name="teacher-class-report",
+    ),
 ]
