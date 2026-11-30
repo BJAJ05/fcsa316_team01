@@ -284,6 +284,26 @@ created_at}`.
 Илгээгээгүй даалгаврын `percent`, илгээлтгүй ангийн `average_percent` нь `null`; даалгаваргүй ангийн
 гүйцэтгэл `0` байна.
 
+### Ангийн тайлангийн API (US-13)
+
+`GET /api/analytics/classes/<id>/report/` — зөвхөн тухайн ангийн багш: өөр багш → `404 {"detail":
+"Анги олдсонгүй."}`, сурагч → `403`, нэвтрээгүй → `401`. Хариу:
+
+| Талбар | Агуулга |
+|---|---|
+| `class_id`, `class_name`, `subject` | Анги |
+| `student_count`, `assignment_count`, `expected_count` | Сурагч, даалгаврын тоо; хүлээгдэж буй илгээлт = сурагч × даалгавар |
+| `submitted_count`, `missing_count`, `completion_percent`, `average_percent` | Ангийн нийт илгээлт, гүйцэтгэлийн хувь, илгээлтийн дундаж хувь (илгээлтгүй бол `null`) |
+| `score_distribution` | `[{min_percent, max_percent, count}]` — 0–19, 20–39, 40–59, 60–79, 80–100 гэсэн 5 бүлэг |
+| `assignments` | Даалгавар бүр `{id, title, submitted_count, missing_count, completion_percent, average_percent}` |
+| `students` | Сурагч бүр (имэйлээр) `{id, email, submitted_count, missing_count, completion_percent, average_percent}` |
+| `hardest_questions` | Хамгийн олон алдсан 5 хүртэл асуулт `{question_id, assignment_title, text, answer_count, wrong_count, wrong_percent}` |
+
+Зөвхөн **одоо элссэн** сурагчдын илгээлтийг тооцно (ангиас хасагдсан сурагчийнх орохгүй). Илгээлтийн
+хувийг бүхэл тоогоор бөөрөнхийлж бүлэгт хуваана (100% нь сүүлийн бүлэгт). `hardest_questions`-ийг буруу
+хариултын эзлэх хувиар (тэнцүү бол буруу хариултын тоогоор) эрэмбэлнэ; хэн ч алдаагүй асуулт орохгүй.
+Хариулаагүй асуулт буруу гэж тооцогдоно (US-07 асуулт бүрд `Answer` хадгалдаг).
+
 ## 6. Багийн дүрэм
 
 - **Хэрэглэгчийн model:** `accounts.User` (имэйлээр нэвтэрдэг, `username` байхгүй). ForeignKey-д
