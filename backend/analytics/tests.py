@@ -8,10 +8,10 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from analytics.services import student_progress, teacher_class_report
-from assignments.models import Assignment
+from assignments.models import Assignment, Question
 from classrooms.services import create_class, join_class, remove_student
 from conftest import logged_in_client, make_user
-from grading.models import Submission
+from grading.models import Answer, Submission
 
 pytestmark = pytest.mark.django_db
 
@@ -23,6 +23,28 @@ def make_assignment(classroom, title):
         title=title,
         due_date=timezone.now() + timedelta(days=1),
     )
+
+
+def make_question(assignment, text):
+    """A 1-point fill-in question of the assignment."""
+    return Question.objects.create(
+        assignment=assignment, kind=Question.Kind.FILL_IN, text=text, correct_answer="x"
+    )
+
+
+def submit_results(assignment, student, results):
+    """A graded submission: `results` maps each question to whether it was answered right."""
+    submission = Submission.objects.create(
+        assignment=assignment,
+        student=student,
+        score=sum(results.values()),
+        max_score=len(results),
+    )
+    Answer.objects.bulk_create(
+        Answer(submission=submission, question=question, is_correct=correct)
+        for question, correct in results.items()
+    )
+    return submission
 
 
 def test_student_progress_for_classes_without_assignments_is_empty(student):
@@ -230,6 +252,7 @@ def test_teacher_class_report_without_submissions(teacher, student, enrolled, ha
         assert row["submitted_count"] == row["completion_percent"] == 0
         assert row["average_percent"] is None
     assert all(band["count"] == 0 for band in report["score_distribution"])
+    assert report["hardest_questions"] == []
 
 
 def test_teacher_class_report_counts_zero_max_score_as_submitted(teacher, student):
@@ -254,3 +277,56 @@ def test_teacher_class_report_is_private_to_owner(teacher, other_teacher, studen
     assert logged_in_client(student).get(url).status_code == 403
     assert logged_in_client(other_teacher).get(url).status_code == 404
     assert logged_in_client(teacher).get("/api/analytics/classes/0/report/").status_code == 404
+
+
+def test_teacher_class_report_lists_the_five_most_missed_questions(teacher, student):
+    classroom = create_class(teacher, "Математик", "Математик")
+    students = [student] + [
+        make_user(f"s{number}@example.com", User.Role.STUDENT) for number in (2, 3, 4)
+    ]
+    for member in students:
+        join_class(member, classroom.code)
+    quiz = make_assignment(classroom, "Сорил 1")
+    questions = {name: make_question(quiz, name) for name in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6")}
+    # What each of the 4 students got wrong in the quiz (nobody missed Q6).
+    missed = [{"Q1", "Q2", "Q3", "Q4"}, {"Q1", "Q2", "Q3", "Q5"}, {"Q1", "Q2"}, {"Q1"}]
+    for member, wrong in zip(students, missed):
+        submit_results(quiz, member, {q: name not in wrong for name, q in questions.items()})
+    # Submitted by only two students: HW1 is 1 of 2 wrong = 50%, the same share as Q3 (2 of 4).
+    homework = make_assignment(classroom, "Гэрийн даалгавар")
+    homework_questions = [make_question(homework, "HW1"), make_question(homework, "HW2")]
+    submit_results(homework, students[0], dict(zip(homework_questions, [False, True])))
+    submit_results(homework, students[1], dict(zip(homework_questions, [True, True])))
+
+    response = logged_in_client(teacher).get(f"/api/analytics/classes/{classroom.pk}/report/")
+
+    assert response.status_code == 200
+    hardest = response.json()["hardest_questions"]
+    assert [
+        (row["text"], row["assignment_title"], row["wrong_count"], row["answer_count"],
+         row["wrong_percent"])
+        for row in hardest
+    ] == [
+        ("Q1", "Сорил 1", 4, 4, 100),
+        ("Q2", "Сорил 1", 3, 4, 75),  # missed by s1, s2 and s3
+        ("Q3", "Сорил 1", 2, 4, 50),  # same share as HW1, but more wrong answers
+        ("HW1", "Гэрийн даалгавар", 1, 2, 50),
+        ("Q4", "Сорил 1", 1, 4, 25),  # ties with Q5; the earlier question comes first
+    ]  # Q5 is 6th (cut off); Q6 and HW2 were never missed
+    assert hardest[0]["question_id"] == questions["Q1"].pk
+
+
+def test_teacher_class_report_ignores_answers_of_removed_students(teacher, student):
+    classroom = create_class(teacher, "Физик", "Физик")
+    former = make_user("former@example.com", User.Role.STUDENT)
+    join_class(student, classroom.code)
+    join_class(former, classroom.code)
+    test = make_assignment(classroom, "Хурд")
+    question = make_question(test, "Хурдны нэгж?")
+    submit_results(test, student, {question: True})
+    submit_results(test, former, {question: False})
+    assert len(teacher_class_report(teacher, classroom.pk)["hardest_questions"]) == 1
+
+    remove_student(teacher, classroom.pk, former.pk)
+
+    assert teacher_class_report(teacher, classroom.pk)["hardest_questions"] == []

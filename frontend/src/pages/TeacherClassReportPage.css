@@ -29,3 +29,11 @@
   overflow-wrap: anywhere;
   font-weight: 400;
 }
+
+.hardest-questions {
+  margin: 0;
+}
+
+.hardest-questions .list-row {
+  margin-top: 4px;
+}

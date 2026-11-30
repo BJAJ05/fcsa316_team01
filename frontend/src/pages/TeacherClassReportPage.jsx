@@ -31,6 +31,29 @@ function ScoreDistribution({ bands }) {
   )
 }
 
+// The questions most often answered wrong (up to 5), highest share of wrong answers first.
+function HardestQuestions({ questions }) {
+  if (questions.length === 0) {
+    return <p className="muted">Алдсан асуулт алга.</p>
+  }
+
+  return (
+    <ol className="status-list hardest-questions">
+      {questions.map((question) => (
+        <li className="status" key={question.question_id}>
+          <strong>{question.text}</strong>
+          <div className="list-row">
+            <span className="muted">{question.assignment_title}</span>
+            <span>
+              {question.wrong_count} / {question.answer_count} буруу ({question.wrong_percent}%)
+            </span>
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 function ReportTable({ rows, labelKey, heading, emptyMessage }) {
   if (rows.length === 0) {
     return <p className="muted">{emptyMessage}</p>
@@ -101,6 +124,15 @@ function ClassReport({ report }) {
         <h2>Онооны тархалт</h2>
         {report.submitted_count > 0 ? (
           <ScoreDistribution bands={report.score_distribution} />
+        ) : (
+          <p className="muted">Одоогоор илгээсэн даалгавар алга.</p>
+        )}
+      </section>
+
+      <section>
+        <h2>Хамгийн олон алдсан асуултууд</h2>
+        {report.submitted_count > 0 ? (
+          <HardestQuestions questions={report.hardest_questions} />
         ) : (
           <p className="muted">Одоогоор илгээсэн даалгавар алга.</p>
         )}

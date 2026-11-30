@@ -24,7 +24,10 @@ from django.utils import timezone
 
 from assignments.models import Assignment
 from classrooms.services import get_taught_class, list_classes
-from grading.models import Submission
+from grading.models import Answer, Submission
+
+# How many "most missed" questions the class report lists (US-13).
+HARDEST_QUESTION_LIMIT = 5
 
 
 def _completion_percent(submitted, expected):
@@ -137,11 +140,52 @@ class _SubmissionTotals:
 _SCORE_BANDS = ((0, 19), (20, 39), (40, 59), (60, 79), (80, 100))
 
 
+def _hardest_questions(classroom, student_ids):
+    """
+    The questions the class's current students got wrong most often (US-13): the highest share
+    of wrong answers first, ties by the number of wrong answers; questions nobody missed are
+    left out. US-07 saves an Answer for every question of a submission (unanswered = wrong).
+    """
+    rows = (
+        Answer.objects.filter(
+            submission__assignment__classroom=classroom,
+            submission__student__in=student_ids,
+        )
+        .values("question", "question__text", "question__assignment__title")
+        .annotate(
+            answer_count=Count("pk"),
+            wrong_count=Count("pk", filter=Q(is_correct=False)),
+        )
+        .filter(wrong_count__gt=0)
+    )
+    # Sorted on the exact share, not the rounded percentage, so rounding creates no false ties.
+    ranked = sorted(
+        rows,
+        key=lambda row: (
+            -row["wrong_count"] / row["answer_count"],
+            -row["wrong_count"],
+            row["question"],
+        ),
+    )
+    return [
+        {
+            "question_id": row["question"],
+            "assignment_title": row["question__assignment__title"],
+            "text": row["question__text"],
+            "answer_count": row["answer_count"],
+            "wrong_count": row["wrong_count"],
+            "wrong_percent": round(row["wrong_count"] * 100 / row["answer_count"]),
+        }
+        for row in ranked[:HARDEST_QUESTION_LIMIT]
+    ]
+
+
 def teacher_class_report(teacher, class_id):
     """Summarize the class and its current roster, using normalized submission scores."""
     classroom = get_taught_class(teacher, class_id)
     students = list(classroom.students.order_by("email").values("id", "email"))
-    assignments = list(classroom.assignments.values("id", "title"))
+    # Queried through the model: the editor does not know reverse relations (classroom.assignments).
+    assignments = list(Assignment.objects.filter(classroom=classroom).values("id", "title"))
     totals = _SubmissionTotals()
     by_assignment = defaultdict(_SubmissionTotals)
     by_student = defaultdict(_SubmissionTotals)
@@ -183,4 +227,7 @@ def teacher_class_report(teacher, class_id):
             {**student, **by_student[student["id"]].summarize(len(assignments))}
             for student in students
         ],
+        "hardest_questions": _hardest_questions(
+            classroom, [student["id"] for student in students]
+        ),
     }

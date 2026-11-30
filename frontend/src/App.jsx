@@ -16,6 +16,7 @@ import TeacherDashboardPage from './pages/TeacherDashboardPage.jsx'
 
 // Pages with charts are loaded only when opened: the chart library (recharts, ~400 kB) then
 // stays out of the bundle that every page, including login, downloads first.
+// Wrap their element in <Suspense> (see the "student/progress" route below).
 const StudentProgressPage = lazy(() => import('./pages/StudentProgressPage.jsx'))
 const TeacherClassReportPage = lazy(() => import('./pages/TeacherClassReportPage.jsx'))
 const pageLoading = <p className="muted">Ачаалж байна…</p>

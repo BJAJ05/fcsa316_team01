@@ -7,6 +7,8 @@ import ClassCode from '../components/ClassCode.jsx'
 import ClassRoster from '../components/ClassRoster.jsx'
 
 // The teacher's class page brings together the join code, roster, assignments, and report.
+// Each section is its own component, so a story adds it here with one line
+// (US-04: ClassRoster, US-05: AssignmentSection, US-13: the "Дүн ба тайлан" link).
 export default function TeacherClassPage() {
   const { classId } = useParams()
   const { authFetch } = useAuth()
