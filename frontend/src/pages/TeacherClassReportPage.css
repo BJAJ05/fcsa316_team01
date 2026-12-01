@@ -1,0 +1,39 @@
+.class-report > section {
+  margin-top: 24px;
+}
+
+.report-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.report-summary > div {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.report-summary dd {
+  margin: 0;
+  font-size: 1.25em;
+  font-weight: 700;
+}
+
+.report-table-scroll {
+  overflow-x: auto;
+}
+
+.report-table-scroll th[scope='row'] {
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+
+.hardest-questions {
+  margin: 0;
+}
+
+.hardest-questions .list-row {
+  margin-top: 4px;
+}
