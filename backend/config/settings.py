@@ -63,7 +63,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     # First, so it times the whole request (Lab 13, config/metrics.py).
-    "config.metrics.PrometheusMiddleware",
+    "config.metrics.prometheus_middleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

@@ -49,22 +49,24 @@ def _route(request):
     return match.route if match is not None else "unmatched"
 
 
-class PrometheusMiddleware:
-    """Counts and times every request except /metrics itself (Prometheus asks every 5 s)."""
+def prometheus_middleware(get_response):
+    """
+    Django middleware: counts and times every request except /metrics itself (Prometheus
+    asks every 5 s, which would drown out the real traffic).
+    """
 
-    def __init__(self, get_response):
-        self.get_response = get_response
-
-    def __call__(self, request):
+    def middleware(request):
         if request.path == METRICS_PATH:
-            return self.get_response(request)
+            return get_response(request)
         start = time.perf_counter()
-        response = self.get_response(request)
+        response = get_response(request)
         duration = time.perf_counter() - start
         route = _route(request)
         REQUESTS.labels(request.method, route, str(response.status_code)).inc()
         LATENCY.labels(request.method, route).observe(duration)
         return response
+
+    return middleware
 
 
 def metrics_view(request):  # pylint: disable=unused-argument
