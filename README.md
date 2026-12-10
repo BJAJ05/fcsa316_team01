@@ -52,6 +52,9 @@ docker compose up -d --build   # анх удаа эсвэл код өөрчил�
 | `docker compose down` | Зогсоох (өгөгдөл хадгалагдана) |
 | `docker compose down -v` | Зогсоож, өгөгдлийн санг устгах |
 
+Хяналт (Лаб 13): Prometheus <http://localhost:9090>, Grafana <http://localhost:3001> (`admin` / `admin`)
+хамт асна. Дэлгэрэнгүй: [`monitoring/README.md`](monitoring/README.md).
+
 Энд ашиглагдах нууц үг, түлхүүр нь зөвхөн локал туршилтынх (`docker-compose.yml`). Өөрчлөх бол repo-ийн
 үндсэн хавтсанд `.env` файл үүсгэж `DB_PASSWORD=...`, `DJANGO_SECRET_KEY=...` гэж бичнэ (git-д орохгүй).
 
@@ -162,4 +165,5 @@ GitHub Projects самбар дээрх картыг ажлын явцын да�
 | 9 | Minikube | **Хийгдсэн:** `k8s/` — PostgreSQL (volume), migration Job, backend 3 replica (`/api/health/` readiness probe), NodePort Service-үүд, frontend — дээрх "Kubernetes (Minikube)" хэсгийг үзнэ үү |
 | 10 | Автомат тест | **Хийгдсэн:** `backend/accounts/test_register_user.py` — `register_user()`-ийн unit тест (Arrange/Act/Assert; энгийн, хязгаарын, mock тохиолдол), `pytest-cov`-оор coverage, CI-д `pytest --cov` |
 | 11 | Статик шинжилгээ | **Хийгдсэн:** Pylint (`backend/.pylintrc`), ESLint (`frontend/eslint.config.js`), pip-audit / npm audit, Dependabot, CI-д lint — тайлан [`docs/lab11/`](docs/lab11/LAB11_REPORT.md) |
-| 13 | Prometheus, Grafana | `/metrics` endpoint-ийг энэ лабаар нэмнэ |
+| 12 | AI хэрэгсэл, Review | **Хийгдсэн:** US-08-ын backend-ийг AI-аар бичиж review хийсэн — тайлан [`docs/lab12/`](docs/lab12/LAB12_REPORT.md) |
+| 13 | Prometheus, Grafana | **Хийгдсэн:** `GET /metrics` (`backend/config/metrics.py`), Prometheus + alert rule, Grafana dashboard (`monitoring/`), `docker-compose.yml`-д нэмсэн — тайлан [`docs/lab13/`](docs/lab13/LAB13_REPORT.md) |

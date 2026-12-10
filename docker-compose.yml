@@ -1,5 +1,7 @@
-# The whole app in containers: PostgreSQL + Django API + React/nginx.
+# The whole app in containers: PostgreSQL + Django API + React/nginx, and monitoring (Lab 13).
 #   docker compose up -d --build   → http://localhost:8080
+#                                    Prometheus http://localhost:9090
+#                                    Grafana    http://localhost:3001 (admin / admin)
 #   docker compose down            → stop (add -v to also delete the database)
 # Values below are for local use only. Override them in a root .env file (git-ignored) if needed.
 name: lms
@@ -27,7 +29,8 @@ services:
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-compose-dev-only-insecure-key-0123456789}
       DEBUG: "False"
-      ALLOWED_HOSTS: localhost,127.0.0.1
+      # "backend": Prometheus reads http://backend:8000/metrics inside the Docker network.
+      ALLOWED_HOSTS: localhost,127.0.0.1,backend
       DB_ENGINE: postgres
       DB_HOST: db
       DB_PORT: "5432"
@@ -47,5 +50,43 @@ services:
     depends_on:
       - backend
 
+  # --- Monitoring (Lab 13): monitoring/README.md ---------------------------------------
+
+  # Reads the backend's /metrics every 5 s, keeps the history, checks the alert rules.
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - backend
+
+  # Dashboards. The Prometheus data source and the "LMS API хяналт" dashboard are loaded
+  # from monitoring/grafana at start, so nothing needs to be set up by hand.
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/lms-api.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    # Grafana listens on 3000 inside the container; 3001 on your machine (3000 is often
+    # taken by other dev servers).
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+
 volumes:
   pgdata:
+  prometheus-data:
+  grafana-data:

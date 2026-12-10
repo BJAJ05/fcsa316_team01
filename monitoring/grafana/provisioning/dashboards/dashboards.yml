@@ -1,0 +1,10 @@
+# Grafana loads every dashboard JSON in /etc/grafana/dashboards at start (Lab 13, step 7).
+apiVersion: 1
+
+providers:
+  - name: LMS
+    folder: LMS
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/dashboards

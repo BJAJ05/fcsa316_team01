@@ -1,0 +1,45 @@
+# Alert rules (Lab 13). Prometheus checks them every 5 s. An alert is "Pending" once the
+# condition is true and "Firing" when it has stayed true for the `for:` time.
+# See them at http://localhost:9090/alerts or in Grafana under Alerting → Alert rules.
+groups:
+  - name: lms-backend
+    rules:
+      # More than 5 requests per second for 30 s. Easy to trigger with monitoring/load.py.
+      - alert: LmsHighRequestRate
+        expr: sum(rate(lms_http_requests_total[1m])) > 5
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "API-д секундэд 5-аас олон хүсэлт ирж байна"
+          description: "Одоогийн ачаалал: {{ $value | printf \"%.1f\" }} хүсэлт/сек."
+
+      # 95% of requests should be answered within 0.5 s.
+      - alert: LmsSlowResponses
+        expr: >
+          histogram_quantile(0.95,
+            sum by (le) (rate(lms_http_request_duration_seconds_bucket[5m]))) > 0.5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API-ийн хариу удаан байна (p95 > 0.5 сек)"
+          description: "p95 хариу өгөх хугацаа: {{ $value | printf \"%.2f\" }} сек."
+
+      # Any server error (5xx) during the last 5 minutes.
+      - alert: LmsServerErrors
+        expr: sum(increase(lms_http_requests_total{status=~"5.."}[5m])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "API серверийн алдаа (5xx) өгч байна"
+          description: "Сүүлийн 5 минутад {{ $value | printf \"%.0f\" }} алдаа."
+
+      # Prometheus cannot read /metrics: the backend is down.
+      - alert: LmsBackendDown
+        expr: up{job="lms-backend"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Backend-ийн /metrics хариу өгөхгүй байна"

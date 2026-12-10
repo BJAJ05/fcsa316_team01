@@ -1,0 +1,13 @@
+# Grafana loads this at start: Prometheus is added as the data source (Lab 13, step 6),
+# so nothing has to be clicked by hand. The dashboard refers to it by its uid.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 5s
