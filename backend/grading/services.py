@@ -1,9 +1,12 @@
 """
-Business layer for `grading` (GradingService in the architecture diagram), US-07.
+Business layer for `grading` (GradingService in the architecture diagram), US-07 and US-08.
 
 A student submits answers to an assignment of a class they joined; scoring.grade() grades
 them and the result is saved: one Submission per student and assignment, and one Answer for
 every question of the assignment (unanswered questions are saved as wrong).
+
+US-08: the student can then retry only the questions they got wrong. Retries are graded with
+the same scoring.grade() but never saved (Lab 5: Submission.getWrongQuestions()).
 """
 
 from django.db import IntegrityError, transaction
@@ -33,6 +36,10 @@ class InvalidAnswer(Exception):
 
 class SubmissionNotFound(Exception):
     """No submission with that id belongs to this student."""
+
+
+class NoMistakes(Exception):
+    """Every question of the submission was answered correctly: nothing to retry (US-08)."""
 
 
 def build_answer_keys(assignment):
@@ -71,15 +78,7 @@ def submit_assignment(student, assignment_id, answers):
         raise EmptyAssignment(assignment_id)
 
     keys_by_question = {key.question_id: key for key in keys}
-    given = {}
-    for answer in answers:
-        key = keys_by_question.get(answer["question"])
-        if key is None:
-            raise InvalidAnswer(answer["question"])
-        if key.kind == Question.Kind.MULTIPLE_CHOICE:
-            given[key.question_id] = answer.get("choice")
-        else:
-            given[key.question_id] = answer.get("text", "")
+    given = _given_answers(keys_by_question, answers)
 
     result = grade(keys, given)
     # Only keep a chosen option that belongs to its question (another one is graded as wrong).
@@ -104,6 +103,24 @@ def submit_assignment(student, assignment_id, answers):
         # Two "submit" clicks at the same moment: the unique constraint lets only one through.
         raise AlreadySubmitted(assignment_id) from error
     return submission
+
+
+def _given_answers(keys_by_question, answers):
+    """
+    {question id: chosen option id or typed text} from validated answers: multiple-choice
+    questions use "choice", fill-in questions use "text". Raises InvalidAnswer for a question
+    that is not in `keys_by_question`. Shared by submit_assignment() and retry_mistakes().
+    """
+    given = {}
+    for answer in answers:
+        key = keys_by_question.get(answer["question"])
+        if key is None:
+            raise InvalidAnswer(answer["question"])
+        if key.kind == Question.Kind.MULTIPLE_CHOICE:
+            given[key.question_id] = answer.get("choice")
+        else:
+            given[key.question_id] = answer.get("text", "")
+    return given
 
 
 def _answer_row(submission, keys_by_question, given, item, question_of_choice):
@@ -136,6 +153,45 @@ def get_submission(student, submission_id):
         )
     except Submission.DoesNotExist as error:
         raise SubmissionNotFound(submission_id) from error
+
+
+def _wrong_question_ids(submission):
+    """Ids of the questions the student got wrong (or did not answer) in the submission."""
+    return set(
+        Answer.objects.filter(submission=submission, is_correct=False).values_list(
+            "question_id", flat=True
+        )
+    )
+
+
+def list_mistakes(student, submission_id):
+    """
+    The questions the student got wrong (unanswered ones too) in one of their own
+    submissions, in question order with their options (US-08). Raises SubmissionNotFound.
+    """
+    submission = get_submission(student, submission_id)
+    return Question.objects.filter(pk__in=_wrong_question_ids(submission)).prefetch_related(
+        "choices"
+    )
+
+
+def retry_mistakes(student, submission_id, answers):
+    """
+    Grade new answers to the questions the student got wrong (US-08). Practice only: the
+    saved Submission, its score and its answers do not change, so the teacher's report keeps
+    the first attempt (US-07: one graded attempt each). Wrong questions left out of `answers`
+    are graded as wrong, as in submit_assignment(). Returns a scoring.GradeResult.
+    Raises SubmissionNotFound, NoMistakes, or InvalidAnswer for a question that was not wrong.
+    """
+    submission = get_submission(student, submission_id)
+    wrong_ids = _wrong_question_ids(submission)
+    if not wrong_ids:
+        raise NoMistakes(submission_id)
+    keys = [
+        key for key in build_answer_keys(submission.assignment) if key.question_id in wrong_ids
+    ]
+    keys_by_question = {key.question_id: key for key in keys}
+    return grade(keys, _given_answers(keys_by_question, answers))
 
 
 def list_answers(submission):

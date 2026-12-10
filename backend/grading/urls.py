@@ -7,4 +7,9 @@ from . import views
 urlpatterns = [
     path("", views.SubmissionCreateView.as_view(), name="submission-create"),
     path("<int:submission_id>/", views.SubmissionDetailView.as_view(), name="submission-detail"),
+    # US-08: retry the questions answered wrong
+    path(
+        "<int:submission_id>/mistakes/", views.MistakesView.as_view(), name="submission-mistakes"
+    ),
+    path("<int:submission_id>/retry/", views.RetryView.as_view(), name="submission-retry"),
 ]
