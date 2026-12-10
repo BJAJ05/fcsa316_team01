@@ -7,6 +7,7 @@ import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
+import RetryMistakesPage from './pages/RetryMistakesPage.jsx'
 import SolveAssignmentPage from './pages/SolveAssignmentPage.jsx'
 import StudentClassPage from './pages/StudentClassPage.jsx'
 import StudentDashboardPage from './pages/StudentDashboardPage.jsx'
@@ -103,6 +104,14 @@ export default function App() {
           element={
             <RequireAuth role="student">
               <SubmissionResultPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="student/submissions/:submissionId/retry"
+          element={
+            <RequireAuth role="student">
+              <RetryMistakesPage />
             </RequireAuth>
           }
         />
