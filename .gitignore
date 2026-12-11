@@ -21,3 +21,9 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# SonarQube: reports made by scripts/sonar-scan.sh, and the scanner's work folder
+backend/coverage.xml
+backend/pylint-report.txt
+frontend/eslint-report.json
+.scannerwork/
