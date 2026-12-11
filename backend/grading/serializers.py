@@ -1,4 +1,4 @@
-"""Input validation and response representation for submission endpoints (US-07)."""
+"""Input validation and response representation for submission endpoints (US-07, US-08)."""
 
 from rest_framework import serializers
 
@@ -45,16 +45,12 @@ class AnswerInputSerializer(serializers.Serializer):  # pylint: disable=abstract
     )
 
 
-class SubmissionInputSerializer(serializers.Serializer):  # pylint: disable=abstract-method
-    """A submission: the assignment and the answers (unanswered questions may be left out)."""
+class AnswerListInputSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    """
+    A list of answers, at most one per question (unanswered questions may be left out).
+    The base of a submission (US-07) and of a retry of the mistakes (US-08).
+    """
 
-    assignment = serializers.IntegerField(
-        error_messages={
-            "required": ASSIGNMENT_MESSAGE,
-            "null": ASSIGNMENT_MESSAGE,
-            "invalid": ASSIGNMENT_MESSAGE,
-        }
-    )
     # The dict is written here so the type checker infers it as DRF's error_messages type.
     answers = AnswerInputSerializer(
         many=True,
@@ -71,6 +67,22 @@ class SubmissionInputSerializer(serializers.Serializer):  # pylint: disable=abst
         if len(question_ids) != len(set(question_ids)):
             raise serializers.ValidationError(DUPLICATE_ANSWER_MESSAGE)
         return value
+
+
+class SubmissionInputSerializer(AnswerListInputSerializer):  # pylint: disable=abstract-method
+    """A submission (US-07): the assignment and the answers."""
+
+    assignment = serializers.IntegerField(
+        error_messages={
+            "required": ASSIGNMENT_MESSAGE,
+            "null": ASSIGNMENT_MESSAGE,
+            "invalid": ASSIGNMENT_MESSAGE,
+        }
+    )
+
+
+class RetryInputSerializer(AnswerListInputSerializer):  # pylint: disable=abstract-method
+    """New answers to the questions the student got wrong (US-08)."""
 
 
 class SubmissionSerializer(serializers.ModelSerializer):

@@ -239,3 +239,126 @@ def test_questions_cannot_change_after_a_submission(
 
     assert (added.status_code, added.json()) == (400, locked)
     assert (deleted.status_code, deleted.json()) == (400, locked)
+
+
+# --- US-08: GET /api/submissions/<id>/mistakes/, POST /api/submissions/<id>/retry/ -----
+
+
+def retry(client, submission_id, answers):
+    """POST a retry of the submission's mistakes."""
+    return client.post(
+        f"{SUBMISSIONS_URL}{submission_id}/retry/", {"answers": answers}, format="json"
+    )
+
+
+def test_mistakes_lists_the_wrong_questions_without_correct_answers(
+    student_api, assignment, questions
+):
+    multiple_choice, fill_in = questions
+    submission_id = submit(
+        student_api, assignment, [{"question": fill_in.pk, "text": "Дархан"}]
+    ).json()["id"]
+
+    response = student_api.get(f"{SUBMISSIONS_URL}{submission_id}/mistakes/")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["submission"] == submission_id
+    assert [(q["id"], q["kind"], q["points"]) for q in data["questions"]] == [
+        (multiple_choice.pk, "multiple_choice", 2),
+        (fill_in.pk, "fill_in", 3),
+    ]
+    assert data["questions"][0]["choices"] == [
+        {"id": choice(multiple_choice, "3").pk, "text": "3"},
+        {"id": choice(multiple_choice, "4").pk, "text": "4"},
+    ]
+    body = response.content.decode()
+    assert "Улаанбаатар" not in body and "is_correct" not in body and "correct_answer" not in body
+
+
+def test_retry_shows_the_new_results_and_keeps_the_score(student_api, assignment, questions):
+    multiple_choice, fill_in = questions
+    submission_id = submit(student_api, assignment, []).json()["id"]
+
+    response = retry(
+        student_api,
+        submission_id,
+        [
+            {"question": multiple_choice.pk, "choice": choice(multiple_choice, "4").pk},
+            {"question": fill_in.pk, "text": "Дархан"},
+        ],
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "score": 2,
+        "max_score": 5,
+        "results": [
+            {"question": multiple_choice.pk, "is_correct": True, "points_awarded": 2, "points": 2},
+            {"question": fill_in.pk, "is_correct": False, "points_awarded": 0, "points": 3},
+        ],
+    }
+    assert "Улаанбаатар" not in response.content.decode()
+    saved = student_api.get(f"{SUBMISSIONS_URL}{submission_id}/").json()
+    assert (saved["score"], saved["max_score"]) == (0, 5)
+
+
+@pytest.mark.parametrize(
+    "answers, errors",
+    [
+        (None, {"answers": ["Хариултуудыг жагсаалтаар илгээнэ үү."]}),
+        ("abc", {"answers": {"non_field_errors": ["Хариултуудыг жагсаалтаар илгээнэ үү."]}}),
+        (
+            [{"question": 5}, {"question": 5}],
+            {"answers": ["Нэг асуултад нэг л хариулт илгээнэ үү."]},
+        ),
+    ],
+)
+@pytest.mark.usefixtures("questions")
+def test_invalid_retries_are_rejected_in_mongolian(student_api, assignment, answers, errors):
+    submission_id = submit(student_api, assignment, []).json()["id"]
+    body = {} if answers is None else {"answers": answers}
+
+    response = student_api.post(f"{SUBMISSIONS_URL}{submission_id}/retry/", body, format="json")
+
+    assert response.status_code == 400
+    assert response.json() == errors
+
+
+def test_retry_of_a_correct_question_or_without_mistakes_is_refused(
+    student_api, assignment, questions
+):
+    multiple_choice, fill_in = questions
+    right = [
+        {"question": multiple_choice.pk, "choice": choice(multiple_choice, "4").pk},
+        {"question": fill_in.pk, "text": "Улаанбаатар"},
+    ]
+    submission_id = submit(student_api, assignment, right[1:]).json()["id"]
+
+    not_a_mistake = retry(student_api, submission_id, right[1:])
+    assert not_a_mistake.status_code == 400
+    assert not_a_mistake.json() == {
+        "answers": ["Зөвхөн буруу хариулсан асуултаа дахин ажиллана уу."]
+    }
+
+    Submission.objects.all().delete()
+    perfect_id = submit(student_api, assignment, right).json()["id"]
+    assert student_api.get(f"{SUBMISSIONS_URL}{perfect_id}/mistakes/").json()["questions"] == []
+    no_mistakes = retry(student_api, perfect_id, [])
+    assert no_mistakes.status_code == 400
+    assert no_mistakes.json() == {"non_field_errors": ["Алдаатай асуулт алга байна."]}
+
+
+@pytest.mark.usefixtures("questions")
+def test_only_the_owner_can_use_the_mistakes_endpoints(
+    student_api, teacher_api, classroom, assignment
+):
+    submission_id = submit(student_api, assignment, []).json()["id"]
+    mistakes_url = f"{SUBMISSIONS_URL}{submission_id}/mistakes/"
+    classmate = classmate_api(classroom)
+
+    assert classmate.get(mistakes_url).json() == {"detail": "Илгээлт олдсонгүй."}
+    assert retry(classmate, submission_id, []).status_code == 404
+    assert teacher_api.get(mistakes_url).status_code == 403
+    assert retry(teacher_api, submission_id, []).status_code == 403
+    assert APIClient().get(mistakes_url).status_code == 401

@@ -1,0 +1,8 @@
+$ pylint grading   # AI-ийн анхны хариуг хэрэглэсэн хуулбар дээр
+************* Module grading.views
+grading/views.py:87:4: C0116: Missing function or method docstring (missing-function-docstring)
+grading/views.py:100:4: C0116: Missing function or method docstring (missing-function-docstring)
+
+-------------------------------------------------------------------
+
+(Шалгах туслах тестийн файлын мессежийг хассан. AI-ийн кодод хамаарах 2 алдаа үлдэв.)

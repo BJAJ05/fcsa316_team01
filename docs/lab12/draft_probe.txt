@@ -1,0 +1,4 @@
+$ pytest -s grading/test_draft_probe.py   # AI-ийн анхны хариу дээр
+DUPLICATE: 200 {'score': 0, 'max_score': 5, 'results': [{'question': 1, 'is_correct': False, 'points_awarded': 0, 'points': 2}, {'question': 2, 'is_correct': False, 'points_awarded': 0, 'points': 3}]}
+EMPTY BODY: 400 {'answers': ['This field is required.']}
+1 passed in 0.92s
