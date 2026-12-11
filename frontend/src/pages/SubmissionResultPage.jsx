@@ -4,7 +4,8 @@ import { formErrors } from '../api/formErrors.js'
 import { useAuth } from '../auth/AuthContext.js'
 
 // US-07: a graded submission — the score and whether each answer was right. The correct
-// answers are not shown: the API never sends them.
+// answers are not shown: the API never sends them. US-08: "Алдаагаа засах" opens a page to
+// redo only the wrong questions.
 export default function SubmissionResultPage() {
   const { submissionId } = useParams()
   const { authFetch } = useAuth()
@@ -42,6 +43,8 @@ export default function SubmissionResultPage() {
     return <p className="muted">Ачаалж байна…</p>
   }
 
+  const mistakeCount = submission.results.filter((result) => !result.is_correct).length
+
   return (
     <section>
       <p>
@@ -56,6 +59,13 @@ export default function SubmissionResultPage() {
         ({submission.percent}%)
       </p>
       <p className="muted">Илгээсэн: {new Date(submission.submitted_at).toLocaleString('mn-MN')}</p>
+      {mistakeCount > 0 && (
+        <div className="actions">
+          <Link className="button" to={`/student/submissions/${submission.id}/retry`}>
+            Алдаагаа засах ({mistakeCount})
+          </Link>
+        </div>
+      )}
 
       <h2>Асуулт бүрийн дүн</h2>
       <ol className="question-list">

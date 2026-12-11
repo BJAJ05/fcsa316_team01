@@ -1,0 +1,21 @@
+$ pylint .
+-------------------------------------------------------------------
+Your code has been rated at 10.00/10
+
+$ pytest grading -v (US-08 тестүүд)
+grading/test_services.py::test_list_mistakes_returns_only_the_wrong_questions PASSED [ 25%]
+grading/test_services.py::test_unanswered_questions_are_mistakes_in_question_order PASSED [ 27%]
+grading/test_services.py::test_retry_grades_the_mistakes_and_keeps_the_saved_score PASSED [ 29%]
+grading/test_services.py::test_retry_that_is_still_wrong_or_left_out_is_wrong PASSED [ 31%]
+grading/test_services.py::test_retry_refuses_a_question_that_was_not_a_mistake PASSED [ 33%]
+grading/test_services.py::test_retry_without_mistakes_is_refused PASSED  [ 35%]
+grading/test_services.py::test_retry_still_works_after_the_due_date PASSED [ 37%]
+grading/test_services.py::test_only_the_owner_can_see_and_retry_the_mistakes PASSED [ 39%]
+grading/tests.py::test_mistakes_lists_the_wrong_questions_without_correct_answers PASSED [ 72%]
+grading/tests.py::test_retry_shows_the_new_results_and_keeps_the_score PASSED [ 74%]
+grading/tests.py::test_invalid_retries_are_rejected_in_mongolian[None-errors0] PASSED [ 76%]
+grading/tests.py::test_invalid_retries_are_rejected_in_mongolian[abc-errors1] PASSED [ 78%]
+grading/tests.py::test_invalid_retries_are_rejected_in_mongolian[answers2-errors2] PASSED [ 80%]
+grading/tests.py::test_retry_of_a_correct_question_or_without_mistakes_is_refused PASSED [ 82%]
+grading/tests.py::test_only_the_owner_can_use_the_mistakes_endpoints PASSED [ 84%]
+194 passed in 86.57s (0:01:26)
