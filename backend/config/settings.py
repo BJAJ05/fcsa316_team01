@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "assignments",
     "grading",
     "analytics",
+    "notes",
 ]
 
 MIDDLEWARE = [

@@ -11,6 +11,7 @@ import RetryMistakesPage from './pages/RetryMistakesPage.jsx'
 import SolveAssignmentPage from './pages/SolveAssignmentPage.jsx'
 import StudentClassPage from './pages/StudentClassPage.jsx'
 import StudentDashboardPage from './pages/StudentDashboardPage.jsx'
+import StudentNotesPage from './pages/StudentNotesPage.jsx'
 import SubmissionResultPage from './pages/SubmissionResultPage.jsx'
 import TeacherClassPage from './pages/TeacherClassPage.jsx'
 import TeacherDashboardPage from './pages/TeacherDashboardPage.jsx'
@@ -54,6 +55,14 @@ export default function App() {
               <Suspense fallback={pageLoading}>
                 <StudentProgressPage />
               </Suspense>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="student/notes"
+          element={
+            <RequireAuth role="student">
+              <StudentNotesPage />
             </RequireAuth>
           }
         />
