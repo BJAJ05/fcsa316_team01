@@ -57,15 +57,13 @@ docker compose up -d --build   # анх удаа эсвэл код өөрчил�
 
 ### Kubernetes (Minikube)
 
-Дээрх Docker image-үүдийг локал Kubernetes кластер (Minikube) дээр ажиллуулна: PostgreSQL, backend-ийн
+Docker image-үүдийг локал Kubernetes кластер (Minikube) дээр ажиллуулна: PostgreSQL, backend-ийн
 **3 хуулбар** (replica), frontend. Тохиргооны файлууд [`k8s/`](k8s/) хавтсанд. Docker, `minikube`,
 `kubectl` хэрэгтэй (`minikube version`, `kubectl version --client`).
 
-1. Image-үүдийг үүсгээд (`docker compose build`), кластерыг асааж, image-үүдийг кластер руу хуулна:
+1. GHCR-д нийтэлсэн image-үүдийг кластер татах эрхтэйг шалгаад Minikube-ийг асаана:
    ```bash
    minikube start --driver=docker --cpus=2 --memory=2500   # кластер ~1.3 GB санах ой хэрэглэнэ
-   minikube image load lms-backend:1.0
-   minikube image load lms-frontend:1.0
    ```
 2. Нууц утгуудыг (Secret) нэг удаа үүсгэнэ. Утгууд нь санамсаргүй, кластер дотор л хадгалагдана
    (git-д орохгүй):
@@ -98,6 +96,7 @@ docker compose up -d --build   # анх удаа эсвэл код өөрчил�
 | `deployment.yaml` | Хавсралт файлын 1Gi volume (`lms-media`, бүх replica хамт ашиглана); backend, 3 replica; readiness probe `/api/health/`, liveness probe TCP 8000 |
 | `service.yaml` | Backend-ийн NodePort Service (кластер дотор `lms-backend:8000`, гаднаас 30800 порт) |
 | `frontend.yaml` | nginx + React, NodePort Service (гаднаас 30080 порт) |
+| `llm-endpoint.yaml` | Сонголтоор ашиглах Gemini gateway, дотоод ClusterIP Service |
 
 | Комманд | Юу хийх вэ |
 |---|---|
@@ -107,14 +106,24 @@ docker compose up -d --build   # анх удаа эсвэл код өөрчил�
 | `minikube stop` | Кластерыг зогсоох (өгөгдөл хадгалагдана) |
 | `minikube delete` | Кластерыг бүхэлд нь устгах |
 
-- **Код өөрчилсний дараа:** шинэ tag-аар image үүсгэнэ (`docker build -t lms-backend:1.1 backend`), дараа нь
-  `minikube image load lms-backend:1.1`. `deployment.yaml`, `migrate-job.yaml`-ийн `image:`-ийг сольж
-  дахин apply хийнэ.
+- **Код өөрчилсний дараа:** GHCR-д image нийтлэгдсэний дараа өөрчлөгдсөн Deployment-ийг
+  `kubectl rollout restart deployment/<name>` командаар дахин асаах эсвэл manifest-д commit SHA tag ашиглана.
 - **Шинэ migration нэмэгдвэл:** `kubectl delete job lms-migrate`, дараа нь `kubectl apply -f k8s/migrate-job.yaml`.
 - **Secret-ийн `DB_PASSWORD`-ийг сольвол:** PostgreSQL анхны нууц үгээ хадгалсаар байна. Тиймээс
   `kubectl delete -f k8s/postgres.yaml` (өгөгдөл устна) хийгээд дахин apply хийнэ.
 - **Windows (PowerShell):** мөр таслах `\`-ийн оронд `` ` ``, `python3`-ийн оронд `python` бичнэ.
   `minikube service ...` нь tunnel нээдэг тул terminal-ыг нээлттэй байлгана.
+
+## AI сургалтын туслах (US-10, US-11)
+
+Сурагч буруу хариултдаа тайлбар авч, багш сэдвийн дагуу асуултын ноорог үүсгэж
+хянаад хадгална. React нь Django API-тай холбогдоно. Django эрхийг шалгаад дотоод
+FastAPI үйлчилгээг дуудна. Gemini түлхүүр зөвхөн FastAPI үйлчилгээнд байна.
+
+Локал дээр AI-г ашиглах бол үндсэн хавтас дахь `.env.example`-ийг `.env` болгон хуулж,
+`GEMINI_API_KEY` болон `LLM_ENABLED=true` тохируулаад
+`docker compose --profile ai up -d --build` ажиллуулна.
+[AI API, тест, GHCR, Kubernetes Secret ба Argo CD заавар](llm-endpoint/README.md)
 
 ## Ажлын урсгал (Git)
 

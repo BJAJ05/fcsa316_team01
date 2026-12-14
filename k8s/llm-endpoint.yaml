@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-endpoint
+spec:
+  replicas: 1
+  # Avoid maintaining two independent quota counters during a rollout.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: llm-endpoint
+  template:
+    metadata:
+      labels:
+        app: llm-endpoint
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: llm-endpoint
+          image: ghcr.io/bjaj05/fcsa316_team01/llm-endpoint:1.0
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: llm-secret
+                  key: GEMINI_API_KEY
+                  optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 15
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm-endpoint
+spec:
+  type: ClusterIP
+  selector:
+    app: llm-endpoint
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: llm-endpoint-from-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: llm-endpoint
+  # Egress remains subject to the namespace's existing policies.
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: lms-backend
+      ports:
+        - protocol: TCP
+          port: 8080

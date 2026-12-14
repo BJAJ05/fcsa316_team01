@@ -33,7 +33,7 @@ class QuestionsLocked(Exception):
     """The assignment already has submissions, so its questions can no longer change (US-07)."""
 
 
-def _ensure_questions_can_change(assignment):
+def ensure_questions_can_change(assignment):
     """Graded submissions must keep matching the questions they were graded against."""
     if Assignment.objects.filter(pk=assignment.pk, submissions__isnull=False).exists():
         raise QuestionsLocked(assignment.pk)
@@ -99,7 +99,7 @@ def add_question(teacher, assignment_id, data):
     Raises QuestionsLocked once the assignment has submissions.
     """
     assignment = get_assignment(teacher, assignment_id)
-    _ensure_questions_can_change(assignment)
+    ensure_questions_can_change(assignment)
     with transaction.atomic():
         question = Question.objects.create(
             assignment=assignment,
@@ -119,7 +119,7 @@ def add_question(teacher, assignment_id, data):
 def delete_question(teacher, assignment_id, question_id):
     """Delete one question of the teacher's own assignment (QuestionsLocked after submissions)."""
     assignment = get_assignment(teacher, assignment_id)
-    _ensure_questions_can_change(assignment)
+    ensure_questions_can_change(assignment)
     deleted, _ = Question.objects.filter(pk=question_id, assignment=assignment).delete()
     if not deleted:
         raise QuestionNotFound(question_id)

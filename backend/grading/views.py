@@ -13,8 +13,9 @@ from rest_framework.views import APIView
 from accounts.permissions import IsStudent
 from assignments.serializers import StudentQuestionSerializer
 from assignments.services import AssignmentNotFound
+from learning_ai.api import AIView
 
-from . import services
+from . import ai_explanations, services
 from .serializers import (
     AnswerResultSerializer,
     RetryInputSerializer,
@@ -77,6 +78,26 @@ class SubmissionDetailView(APIView):
         except services.SubmissionNotFound as exc:
             raise NotFound(SUBMISSION_NOT_FOUND_MESSAGE) from exc
         return Response(_submission_response(submission))
+
+
+class ExplainMistakeView(AIView):
+    """POST /api/submissions/<id>/questions/<id>/explain/ → mistake explanation."""
+
+    permission_classes = [IsStudent]
+
+    def post(self, request, submission_id, question_id):
+        """Use the submission's recorded answer for the requested question."""
+        try:
+            explanation = ai_explanations.explain_mistake(
+                request.user, submission_id, question_id
+            )
+        except services.SubmissionNotFound as exc:
+            raise NotFound(SUBMISSION_NOT_FOUND_MESSAGE) from exc
+        except ai_explanations.AnswerNotFound as exc:
+            raise NotFound("Энэ асуултын хариулт олдсонгүй.") from exc
+        except ai_explanations.AnswerAlreadyCorrect as exc:
+            raise ValidationError("Зөвхөн буруу эсвэл хариулаагүй асуултад тайлбар авна.") from exc
+        return Response({"explanation": explanation})
 
 
 class MistakesView(APIView):

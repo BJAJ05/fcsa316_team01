@@ -435,6 +435,11 @@ a.card:focus-visible {
   gap: 8px 12px;
 }
 
+.ai-explanation {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Files attached to an assignment (US-14). */
 
 .file-name {

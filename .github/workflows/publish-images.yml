@@ -7,6 +7,7 @@ on:
     paths:
       - 'backend/**'
       - 'frontend/**'
+      - 'llm-endpoint/**'
       - '.github/workflows/publish-images.yml'
 
 permissions:
@@ -19,7 +20,7 @@ jobs:
 
     strategy:
       matrix:
-        component: [backend, frontend]
+        component: [backend, frontend, llm-endpoint]
 
     steps:
       - uses: actions/checkout@v7

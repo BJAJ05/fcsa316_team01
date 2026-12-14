@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { formErrors } from '../api/formErrors.js'
 import { useAuth } from '../auth/AuthContext.js'
+import AIQuestionGenerator from '../components/AIQuestionGenerator.jsx'
 import AttachmentSection from '../components/AttachmentSection.jsx'
 import QuestionForm from '../components/QuestionForm.jsx'
 
@@ -14,10 +15,18 @@ const KIND_LABELS = {
 // US-14: files for the students are attached here too.
 export default function AssignmentEditorPage() {
   const { assignmentId } = useParams()
+  return <AssignmentEditor key={assignmentId} assignmentId={assignmentId} />
+}
+
+function AssignmentEditor({ assignmentId }) {
   const { authFetch } = useAuth()
   const [assignment, setAssignment] = useState(null)
   const [questions, setQuestions] = useState([])
   const [error, setError] = useState(null)
+
+  function addQuestion(question) {
+    setQuestions((current) => [...current, question])
+  }
 
   useEffect(() => {
     let ignore = false
@@ -133,8 +142,9 @@ export default function AssignmentEditorPage() {
 
       <QuestionForm
         assignmentId={assignmentId}
-        onCreated={(question) => setQuestions((current) => [...current, question])}
+        onCreated={addQuestion}
       />
+      <AIQuestionGenerator assignmentId={assignmentId} onCreated={addQuestion} />
     </section>
   )
 }
