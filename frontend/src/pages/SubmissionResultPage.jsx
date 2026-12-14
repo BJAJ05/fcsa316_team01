@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { formErrors } from '../api/formErrors.js'
 import { useAuth } from '../auth/AuthContext.js'
+import AssignmentAttachments from '../components/AssignmentAttachments.jsx'
 import MistakeExplanation from '../components/MistakeExplanation.jsx'
 
 // US-07: a graded submission — the score and whether each answer was right. The correct
 // answers are not shown: the API never sends them. US-08: "Алдаагаа засах" opens a page to
-// redo only the wrong questions.
+// redo only the wrong questions. US-14: the assignment's files, to review the material.
 export default function SubmissionResultPage() {
   const { submissionId } = useParams()
   return <SubmissionResult key={submissionId} submissionId={submissionId} />
@@ -71,6 +72,7 @@ function SubmissionResult({ submissionId }) {
           </Link>
         </div>
       )}
+      <AssignmentAttachments assignmentId={submission.assignment} />
 
       <h2>Асуулт бүрийн дүн</h2>
       <ol className="question-list">

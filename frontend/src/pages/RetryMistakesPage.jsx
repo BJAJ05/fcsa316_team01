@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { formErrors } from '../api/formErrors.js'
 import { useAuth } from '../auth/AuthContext.js'
+import AssignmentAttachments from '../components/AssignmentAttachments.jsx'
 
 // US-08: the student redoes only the questions they got wrong. Each check shows which ones are
 // right now; the ones still wrong can be tried again. Practice only: the saved score stays.
+// US-14: the assignment's files are listed above the questions, as when it was first solved.
 export default function RetryMistakesPage() {
   const { submissionId } = useParams()
   const { authFetch } = useAuth()
@@ -62,6 +64,7 @@ export default function RetryMistakesPage() {
       </p>
       <h1>Алдаагаа засах: {submission.assignment_title}</h1>
       <p className="muted">Энэ бол дадлага: таны хадгалсан оноо өөрчлөгдөхгүй.</p>
+      <AssignmentAttachments assignmentId={submission.assignment} />
     </>
   )
 

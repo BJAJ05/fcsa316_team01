@@ -50,7 +50,7 @@ docker compose up -d --build   # анх удаа эсвэл код өөрчил�
 | `docker compose ps` | Контейнеруудын төлөв |
 | `docker compose logs -f backend` | Backend-ийн лог |
 | `docker compose down` | Зогсоох (өгөгдөл хадгалагдана) |
-| `docker compose down -v` | Зогсоож, өгөгдлийн санг устгах |
+| `docker compose down -v` | Зогсоож, өгөгдлийн сан, хавсаргасан файлуудыг устгах |
 
 Энд ашиглагдах нууц үг, түлхүүр нь зөвхөн локал туршилтынх (`docker-compose.yml`). Өөрчлөх бол repo-ийн
 үндсэн хавтсанд `.env` файл үүсгэж `DB_PASSWORD=...`, `DJANGO_SECRET_KEY=...` гэж бичнэ (git-д орохгүй).
@@ -93,7 +93,7 @@ Docker image-үүдийг локал Kubernetes кластер (Minikube) дээ
 | `configmap.yaml` | Нууц биш тохиргоо (`DB_HOST=lms-db`, `DEBUG=False` г.м.) |
 | `postgres.yaml` | PostgreSQL 16: 1Gi volume, Deployment, кластер доторх Service `lms-db` |
 | `migrate-job.yaml` | `migrate`-ийг нэг удаа ажиллуулах Job |
-| `deployment.yaml` | Backend, 3 replica; readiness probe `/api/health/`, liveness probe TCP 8000 |
+| `deployment.yaml` | Хавсралт файлын 1Gi volume (`lms-media`, бүх replica хамт ашиглана); backend, 3 replica; readiness probe `/api/health/`, liveness probe TCP 8000 |
 | `service.yaml` | Backend-ийн NodePort Service (кластер дотор `lms-backend:8000`, гаднаас 30800 порт) |
 | `frontend.yaml` | nginx + React, NodePort Service (гаднаас 30080 порт) |
 | `llm-endpoint.yaml` | Сонголтоор ашиглах Gemini gateway, дотоод ClusterIP Service |

@@ -1,9 +1,11 @@
-"""Input validation and response representation for assignment endpoints (US-05, US-06)."""
+"""Input validation and response representation for assignment endpoints (US-05, US-06, US-14)."""
+
+from pathlib import Path
 
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Assignment, Choice, Question
+from .models import Assignment, Attachment, Choice, Question
 
 CLASSROOM_MISSING_MESSAGE = "Ангийг сонгоно уу."
 DUE_DATE_IN_PAST_MESSAGE = "Дуусах хугацаа ирээдүйд байх ёстой."
@@ -253,4 +255,53 @@ class StudentQuestionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Question
         fields = ("id", "kind", "text", "points", "choices")
+        read_only_fields = fields
+
+
+# --- Attached files (US-14) ----------------------------------------------------------------
+
+# Keep in step with frontend/src/api/attachments.js and client_max_body_size in
+# frontend/nginx.conf.template (which must be a little larger).
+MAX_FILE_SIZE_MB = 10
+# The file's first bytes must match its extension, so a renamed .exe or .html is refused.
+PDF_MARKER = b"%PDF-"  # readers accept it anywhere in the first 1024 bytes
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+FILE_MISSING_MESSAGE = "Файл сонгоно уу."
+FILE_TYPE_MESSAGE = "Зөвхөн PDF эсвэл PNG файл хавсаргана уу."
+FILE_ERRORS = {
+    "required": FILE_MISSING_MESSAGE,
+    "null": FILE_MISSING_MESSAGE,
+    "invalid": FILE_MISSING_MESSAGE,
+    "no_name": FILE_MISSING_MESSAGE,
+    "empty": "Файл хоосон байна.",
+}
+
+
+class AttachmentInputSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    """Validate an uploaded file: a real PDF or PNG of at most MAX_FILE_SIZE_MB."""
+
+    file = serializers.FileField(error_messages=FILE_ERRORS)
+
+    def validate_file(self, value):
+        """Check the size, then that the extension and the content agree."""
+        if value.size > MAX_FILE_SIZE_MB * 1024 * 1024:
+            raise serializers.ValidationError(
+                f"Файлын хэмжээ {MAX_FILE_SIZE_MB} MB-аас их байж болохгүй."
+            )
+        head = value.read(1024)
+        value.seek(0)
+        extension = Path(value.name).suffix.lower()
+        is_pdf = extension == ".pdf" and PDF_MARKER in head
+        is_png = extension == ".png" and head.startswith(PNG_SIGNATURE)
+        if not (is_pdf or is_png):
+            raise serializers.ValidationError(FILE_TYPE_MESSAGE)
+        return value
+
+
+class AttachmentSerializer(serializers.ModelSerializer):
+    """An attached file as teachers and students see it (downloaded through its own URL)."""
+
+    class Meta:
+        model = Attachment
+        fields = ("id", "name", "size", "created_at")
         read_only_fields = fields

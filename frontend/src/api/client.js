@@ -18,7 +18,12 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch(path, { method = 'GET', body, token, headers = {} } = {}) {
+// responseType: 'blob' returns the body as a Blob (a file download) instead of parsed JSON.
+// Errors are JSON either way.
+export async function apiFetch(
+  path,
+  { method = 'GET', body, token, headers = {}, responseType = 'json' } = {},
+) {
   const requestHeaders = { Accept: 'application/json', ...headers }
   if (token) {
     requestHeaders.Authorization = `Bearer ${token}`
@@ -39,6 +44,9 @@ export async function apiFetch(path, { method = 'GET', body, token, headers = {}
     body: requestBody,
   })
 
+  if (response.ok && responseType === 'blob') {
+    return response.blob()
+  }
   const data = await readJson(response)
   if (!response.ok) {
     throw new ApiError(response.status, data)

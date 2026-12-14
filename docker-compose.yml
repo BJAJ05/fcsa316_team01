@@ -1,6 +1,6 @@
 # The whole app in containers: PostgreSQL + Django API + React/nginx, and an optional Gemini gateway.
 #   docker compose up -d --build   → http://localhost:8080
-#   docker compose down            → stop (add -v to also delete the database)
+#   docker compose down            → stop (add -v to also delete the database and uploaded files)
 # Values below are for local use only. Override them in a root .env file (git-ignored) if needed.
 name: lms
 
@@ -39,6 +39,8 @@ services:
       LLM_ENDPOINT_URL: http://llm-endpoint:8080/generate
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-24}
     networks: [default, ai]
+    volumes:
+      - media:/app/media   # files attached to assignments (US-14)
     depends_on:
       db:
         condition: service_healthy
@@ -72,3 +74,4 @@ networks:
 
 volumes:
   pgdata:
+  media:

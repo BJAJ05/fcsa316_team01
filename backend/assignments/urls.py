@@ -22,4 +22,14 @@ urlpatterns = [
         views.QuestionDetailView.as_view(),
         name="question-detail",
     ),
+    path(
+        "<int:assignment_id>/attachments/",
+        views.AttachmentCreateView.as_view(),
+        name="attachment-create",
+    ),
+    path(
+        "<int:assignment_id>/attachments/<int:attachment_id>/",
+        views.AttachmentDetailView.as_view(),
+        name="attachment-detail",
+    ),
 ]

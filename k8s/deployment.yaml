@@ -1,3 +1,17 @@
+# Files attached to assignments (US-14). All replicas mount the same volume, so a file uploaded
+# through one pod can be downloaded through any other. ReadWriteOnce allows that because
+# Minikube has one node; a cluster with several nodes needs ReadWriteMany storage.
+# `kubectl delete -f k8s/deployment.yaml` also deletes the files.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lms-media
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
 # The Django API (gunicorn) as 3 identical pods. Kubernetes keeps 3 running: a pod that
 # is deleted or crashes is replaced automatically.
 apiVersion: apps/v1
@@ -54,3 +68,10 @@ spec:
           resources:
             requests: {cpu: 100m, memory: 128Mi}
             limits: {cpu: 500m, memory: 256Mi}
+          volumeMounts:
+            - name: media
+              mountPath: /app/media
+      volumes:
+        - name: media
+          persistentVolumeClaim:
+            claimName: lms-media

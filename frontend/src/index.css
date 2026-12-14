@@ -439,3 +439,16 @@ a.card:focus-visible {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Files attached to an assignment (US-14). */
+
+.file-name {
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+
+.file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

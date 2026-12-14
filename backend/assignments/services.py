@@ -6,6 +6,7 @@ enrolled students list and open them. Access goes through classrooms.services, s
 only ever reaches assignments of classes they teach or have joined.
 US-06: teachers add multiple-choice and fill-in questions to their own assignments.
 US-07: once a student has submitted an assignment, its questions can no longer change.
+US-14: teachers attach files to their own assignments; enrolled students download them.
 """
 
 from django.db import transaction
@@ -13,7 +14,7 @@ from django.db.models import Count
 
 from classrooms.services import get_class, list_classes
 
-from .models import Assignment, Choice, Question
+from .models import Assignment, Attachment, Choice, Question
 
 
 class AssignmentNotFound(Exception):
@@ -22,6 +23,10 @@ class AssignmentNotFound(Exception):
 
 class QuestionNotFound(Exception):
     """No question with that id in the given assignment."""
+
+
+class AttachmentNotFound(Exception):
+    """No attachment with that id in the given assignment, or its stored file is missing."""
 
 
 class QuestionsLocked(Exception):
@@ -118,3 +123,48 @@ def delete_question(teacher, assignment_id, question_id):
     deleted, _ = Question.objects.filter(pk=question_id, assignment=assignment).delete()
     if not deleted:
         raise QuestionNotFound(question_id)
+
+
+# --- US-14: attached files ------------------------------------------------------------------
+
+
+def list_attachments(assignment):
+    """The assignment's attached files, in the order they were added."""
+    return Attachment.objects.filter(assignment=assignment)
+
+
+def add_attachment(teacher, assignment_id, uploaded_file):
+    """Store a validated upload and attach it to the teacher's own assignment."""
+    assignment = get_assignment(teacher, assignment_id)
+    return Attachment.objects.create(
+        assignment=assignment,
+        file=uploaded_file,
+        name=uploaded_file.name,
+        size=uploaded_file.size,
+    )
+
+
+def _get_attachment(user, assignment_id, attachment_id):
+    """One attachment of an assignment the user may see (see get_assignment)."""
+    assignment = get_assignment(user, assignment_id)
+    try:
+        return Attachment.objects.get(pk=attachment_id, assignment=assignment)
+    except Attachment.DoesNotExist as error:
+        raise AttachmentNotFound(attachment_id) from error
+
+
+def open_attachment(user, assignment_id, attachment_id):
+    """
+    Open an attachment for download: returns (attachment, open binary file). Only the class's
+    teacher and enrolled students get this far (raises AssignmentNotFound for anyone else).
+    """
+    attachment = _get_attachment(user, assignment_id, attachment_id)
+    try:
+        return attachment, attachment.file.open("rb")
+    except FileNotFoundError as error:
+        raise AttachmentNotFound(attachment_id) from error
+
+
+def delete_attachment(teacher, assignment_id, attachment_id):
+    """Delete an attachment of the teacher's own assignment, together with its stored file."""
+    _get_attachment(teacher, assignment_id, attachment_id).delete()
