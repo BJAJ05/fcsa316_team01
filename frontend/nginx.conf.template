@@ -9,6 +9,8 @@ server {
     # so the browser sees one site (no CORS needed).
     location ~ ^/(api|admin|static)/ {
         proxy_pass ${BACKEND_URL};
+        # Attachments may be 10 MB (US-14; checked by Django). nginx's default limit is 1 MB.
+        client_max_body_size 11m;
         proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;

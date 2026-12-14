@@ -434,3 +434,16 @@ a.card:focus-visible {
   align-items: center;
   gap: 8px 12px;
 }
+
+/* Files attached to an assignment (US-14). */
+
+.file-name {
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+
+.file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

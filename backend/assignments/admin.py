@@ -2,7 +2,7 @@
 
 from django.contrib import admin
 
-from .models import Assignment, Choice, Question
+from .models import Assignment, Attachment, Choice, Question
 
 
 @admin.register(Assignment)
@@ -29,3 +29,19 @@ class QuestionAdmin(admin.ModelAdmin):
     list_filter = ("kind",)
     search_fields = ("text", "assignment__title")
     inlines = [ChoiceInline]
+
+
+@admin.register(Attachment)
+class AttachmentAdmin(admin.ModelAdmin):
+    """
+    Attached files (US-14): look up or delete only. Uploads go through the API, which validates
+    them, and stored files have no public URL that the admin could link to.
+    """
+
+    list_display = ("name", "assignment", "size", "created_at")
+    search_fields = ("name", "assignment__title")
+    fields = ("assignment", "name", "size", "created_at")
+    readonly_fields = fields
+
+    def has_add_permission(self, request):
+        return False

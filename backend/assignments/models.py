@@ -1,6 +1,14 @@
-"""Data Access layer for `assignments`: assignments (US-05) and their questions (US-06)."""
+"""
+Data Access layer for `assignments`: assignments (US-05), their questions (US-06) and
+attached files (US-14).
+"""
 
-from django.db import models
+import uuid
+from pathlib import Path
+
+from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils import timezone
 
 from classrooms.models import Classroom
@@ -67,3 +75,36 @@ class Choice(models.Model):
 
     def __str__(self):
         return self.text
+
+
+def attachment_path(_instance, filename):
+    """Store under a random name, so two files called `lecture.pdf` never collide."""
+    return f"attachments/{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
+
+
+class Attachment(models.Model):
+    """A PDF or PNG file the teacher attached to an assignment (US-14)."""
+
+    assignment = models.ForeignKey(
+        Assignment, on_delete=models.CASCADE, related_name="attachments"
+    )
+    file = models.FileField("file", upload_to=attachment_path)
+    # The file's own name, shown to users and used for the download.
+    name = models.CharField("name", max_length=255)
+    size = models.PositiveIntegerField("size in bytes")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self):
+        return self.name
+
+
+@receiver(post_delete, sender=Attachment)
+def delete_stored_file(instance, **_kwargs):
+    """
+    Django deletes only the row. This signal also runs when the attachment goes away with its
+    assignment or class. on_commit: a rolled-back delete must not lose the file.
+    """
+    transaction.on_commit(lambda: instance.file.storage.delete(instance.file.name), robust=True)
