@@ -38,13 +38,14 @@ npm run dev
 ```
 frontend/
 ├── index.html
-├── vite.config.js        # /api, /media хүсэлтийг Django руу дамжуулах (proxy)
+├── vite.config.js        # /api хүсэлтийг Django руу дамжуулах (proxy)
 └── src/
     ├── main.jsx          # Апп эхлэх цэг (Router)
     ├── App.jsx           # Хуудасны зам (route)-ууд
     ├── index.css         # Ерөнхий загвар
     ├── api/
     │   ├── client.js     # Backend руу хүсэлт илгээх apiFetch()
+    │   ├── attachments.js # Хавсралт файл шалгах, илгээх, татах (US-14)
     │   └── formErrors.js # API-ийн алдааг формд харуулах formErrors()
     ├── auth/             # Нэвтрэлт: AuthProvider, useAuth(), дүрүүд (roles.js)
     ├── components/       # Олон хуудсанд давтагдах хэсгүүд (Layout, RequireAuth, FormField...)
@@ -85,7 +86,8 @@ try {
 - Token-ууд `localStorage`-д (`lms.auth` түлхүүр) хадгалагдана — хуудсыг дахин ачаалахад нэвтэрсэн хэвээр.
 - Формд алдаа харуулах: `formErrors(error)` (`src/api/formErrors.js`) → `{ fields: { email: '...' }, general }`,
   талбарыг `components/FormField.jsx`-ээр (`<FormField label error>`) зурна. Жишээ: `pages/RegisterPage.jsx`.
-- Файл илгээхдээ `body`-д `FormData` өгнө (US-14).
+- Файл илгээхдээ `body`-д `FormData`, файл татахдаа `responseType: 'blob'` өгнө. Жишээ: `src/api/attachments.js`
+  (US-14).
 
 ### Нэвтрэлт ба дүр (US-01)
 ```js

@@ -169,8 +169,9 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# Uploaded PDF/PNG attachments (US-14) are stored here in development.
-MEDIA_URL = "media/"
+# Uploaded PDF/PNG attachments (US-14). There is no MEDIA_URL on purpose: files are private to
+# the class and are downloaded through /api/assignments/<id>/attachments/<id>/, which checks
+# access. Docker Compose and Kubernetes mount a volume here so the files survive restarts.
 MEDIA_ROOT = BASE_DIR / "media"
 
 # WhiteNoise serves the files `collectstatic` gathered into STATIC_ROOT (the admin's CSS/JS)

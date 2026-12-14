@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import {
+  ACCEPTED_FILES,
+  FILE_HINT,
+  findFileError,
+  uploadAttachments,
+} from '../api/attachments.js'
 import { formErrors } from '../api/formErrors.js'
 import { useAuth } from '../auth/AuthContext.js'
 import FormField from './FormField.jsx'
@@ -11,6 +17,7 @@ function byDueDate(a, b) {
 
 // US-05: a teacher's assignments in one class, with a "new assignment" form.
 // US-06: each assignment links to its editor page, where questions are added.
+// US-14: files chosen in the form are uploaded right after the assignment is created.
 // Used on the teacher's class page:  <AssignmentSection classId={classId} />
 export default function AssignmentSection({ classId }) {
   const { authFetch } = useAuth()
@@ -21,8 +28,10 @@ export default function AssignmentSection({ classId }) {
   const [title, setTitle] = useState('')
   const [instructions, setInstructions] = useState('')
   const [dueDate, setDueDate] = useState('')
+  const [files, setFiles] = useState([])
   const [errors, setErrors] = useState({ fields: {} })
   const [submitting, setSubmitting] = useState(false)
+  // { id, title, failedFiles: [name, ...] } of the assignment that was just created
   const [created, setCreated] = useState(null)
 
   useEffect(() => {
@@ -44,6 +53,11 @@ export default function AssignmentSection({ classId }) {
 
   async function handleSubmit(event) {
     event.preventDefault()
+    const fileError = findFileError(files)
+    if (fileError) {
+      setErrors({ fields: { file: fileError } })
+      return
+    }
     setSubmitting(true)
     setErrors({ fields: {} })
     setCreated(null)
@@ -58,12 +72,18 @@ export default function AssignmentSection({ classId }) {
           due_date: dueDate ? new Date(dueDate).toISOString() : null,
         },
       })
+      const { failed } = await uploadAttachments(authFetch, assignment.id, files)
       setAssignments((current) => [...current, assignment].sort(byDueDate))
       setTitle('')
       setInstructions('')
       setDueDate('')
+      setFiles([])
       setShowForm(false)
-      setCreated(assignment.title)
+      setCreated({
+        id: assignment.id,
+        title: assignment.title,
+        failedFiles: failed.map(({ file }) => file.name),
+      })
     } catch (error) {
       setErrors(formErrors(error))
     } finally {
@@ -94,7 +114,14 @@ export default function AssignmentSection({ classId }) {
       )}
       {created && (
         <p className="status ok" role="status">
-          "{created}" даалгавар үүслээ. Ангийн сурагчдад харагдана.
+          "{created.title}" даалгавар үүслээ. Ангийн сурагчдад харагдана.
+        </p>
+      )}
+      {created?.failedFiles.length > 0 && (
+        <p className="alert" role="alert">
+          Дараах файлыг хавсаргаж чадсангүй: {created.failedFiles.join(', ')}.{' '}
+          <Link to={`/teacher/assignments/${created.id}`}>Даалгаврын хуудсаас</Link> дахин
+          хавсаргана уу.
         </p>
       )}
 
@@ -163,11 +190,28 @@ export default function AssignmentSection({ classId }) {
               onChange={(event) => setDueDate(event.target.value)}
             />
           </FormField>
+          <FormField label="Хавсралт файл" hint={`Заавал биш. ${FILE_HINT}`} error={errors.fields.file}>
+            <input
+              type="file"
+              name="files"
+              accept={ACCEPTED_FILES}
+              multiple
+              disabled={submitting}
+              onChange={(event) => setFiles([...event.target.files])}
+            />
+          </FormField>
           <div className="actions">
             <button type="submit" className="button" disabled={submitting}>
               {submitting ? 'Хадгалж байна…' : 'Хадгалах'}
             </button>
-            <button type="button" className="button secondary" onClick={() => setShowForm(false)}>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                setShowForm(false)
+                setFiles([]) // a reopened form starts with an empty file input
+              }}
+            >
               Болих
             </button>
           </div>

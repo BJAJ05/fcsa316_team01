@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { formErrors } from '../api/formErrors.js'
 import { useAuth } from '../auth/AuthContext.js'
+import AttachmentList from '../components/AttachmentList.jsx'
 
 // US-07: a student answers an assignment one question at a time and submits it. The answers
 // are graded at once and the result page opens. Already submitted → straight to the result.
+// US-14: the teacher's attached files are listed above the questions.
 export default function SolveAssignmentPage() {
   const { assignmentId } = useParams()
   const { authFetch } = useAuth()
@@ -62,6 +64,12 @@ export default function SolveAssignmentPage() {
         Дуусах: {new Date(assignment.due_date).toLocaleString('mn-MN')} · {questions.length} асуулт
       </p>
       {assignment.instructions && <p>{assignment.instructions}</p>}
+      {assignment.attachments.length > 0 && (
+        <>
+          <h2>Хавсралт файл</h2>
+          <AttachmentList assignmentId={assignment.id} attachments={assignment.attachments} />
+        </>
+      )}
     </>
   )
 

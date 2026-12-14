@@ -1,10 +1,12 @@
 """
-Presentation / API layer for `assignments` (US-05, US-06; US-07 adds each student's result).
+Presentation / API layer for `assignments` (US-05, US-06, US-14; US-07 adds each
+student's result).
 
 Views check permissions, validate input with serializers and call functions in
 `services.py`. Keep business logic out of views.
 """
 
+from django.http import FileResponse
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
@@ -18,6 +20,8 @@ from . import services
 from .serializers import (
     AssignmentInputSerializer,
     AssignmentSerializer,
+    AttachmentInputSerializer,
+    AttachmentSerializer,
     ClassroomQuerySerializer,
     QuestionInputSerializer,
     StudentQuestionSerializer,
@@ -27,6 +31,7 @@ from .serializers import (
 CLASS_NOT_FOUND_MESSAGE = "Анги олдсонгүй."
 ASSIGNMENT_NOT_FOUND_MESSAGE = "Даалгавар олдсонгүй."
 QUESTION_NOT_FOUND_MESSAGE = "Асуулт олдсонгүй."
+ATTACHMENT_NOT_FOUND_MESSAGE = "Хавсралт олдсонгүй."
 QUESTIONS_LOCKED_MESSAGE = "Илгээлт хийгдсэн тул асуултыг өөрчлөх боломжгүй."
 # Fields a teacher may change with PATCH; the class of an assignment stays the same.
 EDITABLE_FIELDS = ("title", "instructions", "due_date")
@@ -76,8 +81,9 @@ class AssignmentListCreateView(APIView):
 
 class AssignmentDetailView(APIView):
     """
-    GET    /api/assignments/<id>/ → one assignment with its questions (its teacher, or an
-                                    enrolled student, who never gets the correct answers).
+    GET    /api/assignments/<id>/ → one assignment with its questions and attachments (its
+                                    teacher, or an enrolled student, who never gets the
+                                    correct answers).
     PATCH  /api/assignments/<id>/ → its teacher changes title, instructions or due date.
     DELETE /api/assignments/<id>/ → its teacher deletes it.
     """
@@ -88,7 +94,7 @@ class AssignmentDetailView(APIView):
         return super().get_permissions()  # any logged-in user
 
     def get(self, request, assignment_id):
-        """Return the assignment and its questions if the user may see it."""
+        """Return the assignment, its questions and attachments if the user may see it."""
         try:
             assignment = services.get_assignment(request.user, assignment_id)
         except services.AssignmentNotFound as exc:
@@ -102,6 +108,9 @@ class AssignmentDetailView(APIView):
             {
                 **AssignmentSerializer(assignment, context=context).data,
                 "questions": question_serializer(questions, many=True).data,
+                "attachments": AttachmentSerializer(
+                    services.list_attachments(assignment), many=True
+                ).data,
             }
         )
 
@@ -164,4 +173,57 @@ class QuestionDetailView(APIView):
             raise NotFound(QUESTION_NOT_FOUND_MESSAGE) from exc
         except services.QuestionsLocked as exc:
             raise ValidationError({"non_field_errors": [QUESTIONS_LOCKED_MESSAGE]}) from exc
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AttachmentCreateView(APIView):
+    """POST /api/assignments/<id>/attachments/ → the teacher attaches a PDF or PNG (US-14)."""
+
+    permission_classes = [IsTeacher]
+
+    def post(self, request, assignment_id):
+        """Validate the uploaded `file` (multipart/form-data) and store it."""
+        serializer = AttachmentInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            attachment = services.add_attachment(
+                request.user, assignment_id, serializer.validated_data["file"]
+            )
+        except services.AssignmentNotFound as exc:
+            raise NotFound(ASSIGNMENT_NOT_FOUND_MESSAGE) from exc
+        return Response(AttachmentSerializer(attachment).data, status=status.HTTP_201_CREATED)
+
+
+class AttachmentDetailView(APIView):
+    """
+    GET    /api/assignments/<id>/attachments/<attachment_id>/ → download the file (the class's
+                                                                teacher or an enrolled student).
+    DELETE /api/assignments/<id>/attachments/<attachment_id>/ → its teacher deletes it.
+    """
+
+    def get_permissions(self):
+        if self.request.method == "DELETE":
+            return [IsTeacher()]
+        return super().get_permissions()  # any logged-in user
+
+    def get(self, request, assignment_id, attachment_id):
+        """Send the file with its original name. The content type follows from the name."""
+        try:
+            attachment, file = services.open_attachment(
+                request.user, assignment_id, attachment_id
+            )
+        except services.AssignmentNotFound as exc:
+            raise NotFound(ASSIGNMENT_NOT_FOUND_MESSAGE) from exc
+        except services.AttachmentNotFound as exc:
+            raise NotFound(ATTACHMENT_NOT_FOUND_MESSAGE) from exc
+        return FileResponse(file, as_attachment=True, filename=attachment.name)
+
+    def delete(self, request, assignment_id, attachment_id):
+        """Delete an attachment of the teacher's own assignment."""
+        try:
+            services.delete_attachment(request.user, assignment_id, attachment_id)
+        except services.AssignmentNotFound as exc:
+            raise NotFound(ASSIGNMENT_NOT_FOUND_MESSAGE) from exc
+        except services.AttachmentNotFound as exc:
+            raise NotFound(ATTACHMENT_NOT_FOUND_MESSAGE) from exc
         return Response(status=status.HTTP_204_NO_CONTENT)

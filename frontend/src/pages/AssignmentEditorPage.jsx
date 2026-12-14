@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { formErrors } from '../api/formErrors.js'
 import { useAuth } from '../auth/AuthContext.js'
+import AttachmentSection from '../components/AttachmentSection.jsx'
 import QuestionForm from '../components/QuestionForm.jsx'
 
 const KIND_LABELS = {
@@ -10,6 +11,7 @@ const KIND_LABELS = {
 }
 
 // US-06: the teacher's page for one assignment — its questions and the form to add more.
+// US-14: files for the students are attached here too.
 export default function AssignmentEditorPage() {
   const { assignmentId } = useParams()
   const { authFetch } = useAuth()
@@ -83,6 +85,12 @@ export default function AssignmentEditorPage() {
           {error}
         </p>
       )}
+
+      <AttachmentSection
+        key={assignment.id}
+        assignmentId={assignment.id}
+        initialAttachments={assignment.attachments}
+      />
 
       <h2>Асуултууд ({questions.length})</h2>
       {questions.length === 0 ? (

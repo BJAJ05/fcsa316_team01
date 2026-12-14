@@ -24,6 +24,9 @@ RUN DJANGO_SECRET_KEY=collectstatic-only DB_ENGINE=sqlite python manage.py colle
 
 USER app
 
+# Uploaded files (MEDIA_ROOT). Created as `app`, so a volume mounted here is writable for it.
+RUN mkdir -p /app/media
+
 EXPOSE 8000
 
 # entrypoint.sh applies migrations when RUN_MIGRATIONS=1, then starts the CMD.
