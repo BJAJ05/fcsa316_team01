@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { formErrors } from '../api/formErrors.js'
 import { useAuth } from '../auth/AuthContext.js'
+import NoteSection from '../components/NoteSection.jsx'
 
 // What the student can do with an assignment (US-07): see their result, or solve it.
 function AssignmentAction({ assignment }) {
@@ -25,6 +26,7 @@ function AssignmentAction({ assignment }) {
 
 // One class as a student sees it (US-03), opened after joining or from "Миний ангиуд".
 // US-05: the class's assignments, with their due dates. US-07: solve them, see the results.
+// US-09: the student's private notes on the class's subject.
 export default function StudentClassPage() {
   const { classId } = useParams()
   const { authFetch } = useAuth()
@@ -122,6 +124,8 @@ export default function StudentClassPage() {
           ))}
         </ul>
       )}
+
+      <NoteSection classroom={classroom} />
     </section>
   )
 }

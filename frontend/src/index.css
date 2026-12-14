@@ -414,3 +414,23 @@ a.card:focus-visible {
   color: var(--error);
   font-weight: 600;
 }
+
+/* Student notes (US-09). */
+
+.note-list {
+  grid-template-columns: 1fr;
+  margin-top: 24px;
+}
+
+.note-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
