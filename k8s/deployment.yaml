@@ -19,11 +19,17 @@ spec:
       containers:
         - name: backend
           image: ghcr.io/bjaj05/fcsa316_team01/backend:1.0
-          # Built locally and copied in with `minikube image load`; never pulled from a registry.
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Always
           ports:
             - containerPort: 8000
-          # All settings from the ConfigMap; DJANGO_SECRET_KEY and DB_PASSWORD from the Secret.
+          env:
+            - name: LLM_ENABLED
+              value: "true"
+            - name: LLM_ENDPOINT_URL
+              value: http://llm-endpoint:8080/generate
+            - name: LLM_TIMEOUT_SECONDS
+              value: "24"
+          # Database settings from the ConfigMap; DJANGO_SECRET_KEY and DB_PASSWORD from the Secret.
           # Migrations are not run here (RUN_MIGRATIONS is unset): migrate-job.yaml does that.
           envFrom:
             - configMapRef:

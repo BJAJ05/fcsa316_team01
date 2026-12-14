@@ -13,8 +13,9 @@ from rest_framework.views import APIView
 from accounts.permissions import IsTeacher
 from classrooms.services import ClassNotFound
 from grading.services import submissions_by_assignment
+from learning_ai.api import AIView
 
-from . import services
+from . import ai_questions, services
 from .serializers import (
     AssignmentInputSerializer,
     AssignmentSerializer,
@@ -147,6 +148,26 @@ class QuestionCreateView(APIView):
         except services.QuestionsLocked as exc:
             raise ValidationError({"non_field_errors": [QUESTIONS_LOCKED_MESSAGE]}) from exc
         return Response(TeacherQuestionSerializer(question).data, status=status.HTTP_201_CREATED)
+
+
+class GenerateQuestionsView(AIView):
+    """POST /api/assignments/<id>/generate-questions/ → unsaved question drafts."""
+
+    permission_classes = [IsTeacher]
+
+    def post(self, request, assignment_id):
+        """Generate and validate drafts for a teacher's editable assignment."""
+        serializer = ai_questions.QuestionGenerationInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            questions = ai_questions.generate_questions(
+                request.user, assignment_id, serializer.validated_data
+            )
+        except services.AssignmentNotFound as exc:
+            raise NotFound(ASSIGNMENT_NOT_FOUND_MESSAGE) from exc
+        except services.QuestionsLocked as exc:
+            raise ValidationError({"non_field_errors": [QUESTIONS_LOCKED_MESSAGE]}) from exc
+        return Response({"questions": questions})
 
 
 class QuestionDetailView(APIView):

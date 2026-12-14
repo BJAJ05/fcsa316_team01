@@ -144,8 +144,8 @@ backend/
 |---|---|---|
 | `accounts` | `/api/auth/` | US-01 |
 | `classrooms` | `/api/classes/` | US-02, US-03, US-04 |
-| `assignments` | `/api/assignments/` | US-05, US-06, US-14 |
-| `grading` | `/api/submissions/` | US-07, US-08 |
+| `assignments` | `/api/assignments/` | US-05, US-06, US-11, US-14 |
+| `grading` | `/api/submissions/` | US-07, US-08, US-10 |
 | `analytics` | `/api/analytics/` | US-12, US-13 |
 | `notes` | `/api/notes/` | US-09 |
 
@@ -374,3 +374,14 @@ created_at}`.
 | `connection refused` / `/api/health/` → `"database": "unavailable"` | PostgreSQL service ажиллаагүй байна. Windows: *Services* → `postgresql-x64-<хувилбар>` → Start. Linux: `sudo systemctl start postgresql` |
 | `psql: command not found` / `'psql' is not recognized` | PostgreSQL-ийн `bin` хавтас PATH-д ороогүй байна (2-р алхам). |
 | `permission denied to create database` (pytest) | `ALTER USER lms_user CREATEDB;` |
+
+
+## AI сургалтын туслах (US-10, US-11)
+
+| API | Эрх | Амжилттай хариу |
+| --- | --- | --- |
+| `POST /api/submissions/<id>/questions/<question_id>/explain/` | Сурагч, өөрийн буруу эсвэл хариулаагүй асуулт | `200 {explanation}` |
+| `POST /api/assignments/<id>/generate-questions/` | Багш, өөрийн түгжигдээгүй даалгавар | `200 {questions}` |
+
+Даалгавар нээлттэй үед зөв хариултгүй ерөнхий зөвлөгөө өгнө. Үүсгэсэн асуултуудыг
+багш хянаж, ердийн асуулт нэмэх API-аар хадгална. [Тохиргоо ба жишээ](../llm-endpoint/README.md)

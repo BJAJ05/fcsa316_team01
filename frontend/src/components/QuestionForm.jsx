@@ -8,28 +8,33 @@ const MAX_CHOICES = 6
 
 // Each choice row needs a stable key while rows are added and removed.
 let nextChoiceId = 1
-function newChoice() {
-  return { id: nextChoiceId++, text: '' }
+function newChoice(text = '') {
+  return { id: nextChoiceId++, text }
 }
 function startingChoices() {
-  return Array.from({ length: MIN_CHOICES }, newChoice)
+  return Array.from({ length: MIN_CHOICES }, () => newChoice())
 }
 
 // US-06: add a question to an assignment from one of two templates — multiple choice
 // (2–6 options, exactly one correct) or fill-in (one correct answer).
 //
 //   <QuestionForm assignmentId={id} onCreated={(question) => ...} />
-export default function QuestionForm({ assignmentId, onCreated }) {
+export default function QuestionForm({ assignmentId, onCreated, draft, onDiscard }) {
   const { authFetch } = useAuth()
-  const [kind, setKind] = useState('multiple_choice')
-  const [text, setText] = useState('')
-  const [points, setPoints] = useState('1')
-  const [choices, setChoices] = useState(startingChoices)
-  const [correctId, setCorrectId] = useState(null)
-  const [correctAnswer, setCorrectAnswer] = useState('')
+  const [kind, setKind] = useState(draft?.kind ?? 'multiple_choice')
+  const [text, setText] = useState(draft?.text ?? '')
+  const [points, setPoints] = useState(String(draft?.points ?? 1))
+  const [choices, setChoices] = useState(() =>
+    draft?.choices?.length ? draft.choices.map((choice) => newChoice(choice.text)) : startingChoices(),
+  )
+  const [correctId, setCorrectId] = useState(() =>
+    choices[draft?.choices?.findIndex((choice) => choice.is_correct)]?.id ?? null,
+  )
+  const [correctAnswer, setCorrectAnswer] = useState(draft?.correct_answer ?? '')
   const [errors, setErrors] = useState({ fields: {} })
   const [submitting, setSubmitting] = useState(false)
   const [saved, setSaved] = useState(false)
+  const Heading = draft ? 'h3' : 'h2'
 
   function changeChoice(id, value) {
     setChoices((current) => current.map((c) => (c.id === id ? { ...c, text: value } : c)))
@@ -66,6 +71,7 @@ export default function QuestionForm({ assignmentId, onCreated }) {
         body,
       })
       onCreated(question)
+      if (draft) return
       setText('')
       setPoints('1')
       setChoices(startingChoices())
@@ -81,7 +87,7 @@ export default function QuestionForm({ assignmentId, onCreated }) {
 
   return (
     <form className="form" onSubmit={handleSubmit}>
-      <h2>Асуулт нэмэх</h2>
+      <Heading>{draft ? 'AI асуултын ноорог' : 'Асуулт нэмэх'}</Heading>
       {errors.general && (
         <p className="alert" role="alert">
           {errors.general}
@@ -206,6 +212,14 @@ export default function QuestionForm({ assignmentId, onCreated }) {
         <button type="submit" className="button" disabled={submitting}>
           {submitting ? 'Хадгалж байна…' : 'Асуулт хадгалах'}
         </button>
+        {onDiscard && (
+          <>
+            {' '}
+            <button type="button" className="button secondary" disabled={submitting} onClick={onDiscard}>
+              Ноорог хасах
+            </button>
+          </>
+        )}
       </p>
     </form>
   )

@@ -179,3 +179,10 @@ MEDIA_ROOT = BASE_DIR / "media"
 # and `runserver` serves static files itself.
 if STATIC_ROOT.is_dir():
     MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+
+
+# --- Optional AI-assisted learning (US-10 and US-11) -------------------------
+
+LLM_ENABLED = env_bool("LLM_ENABLED")
+LLM_ENDPOINT_URL = os.environ.get("LLM_ENDPOINT_URL", "").strip()
+LLM_TIMEOUT_SECONDS = os.environ.get("LLM_TIMEOUT_SECONDS", "24")

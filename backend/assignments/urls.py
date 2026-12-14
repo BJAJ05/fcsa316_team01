@@ -8,6 +8,11 @@ urlpatterns = [
     path("", views.AssignmentListCreateView.as_view(), name="assignment-list-create"),
     path("<int:assignment_id>/", views.AssignmentDetailView.as_view(), name="assignment-detail"),
     path(
+        "<int:assignment_id>/generate-questions/",
+        views.GenerateQuestionsView.as_view(),
+        name="generate-questions",
+    ),
+    path(
         "<int:assignment_id>/questions/",
         views.QuestionCreateView.as_view(),
         name="question-create",
